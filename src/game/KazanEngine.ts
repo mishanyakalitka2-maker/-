@@ -108,6 +108,8 @@ export interface HudSnapshot {
   bottleCount: number;
   seedsCount: number;
   bandageCount: number;
+  cigarettesCount: number;
+  beerCount: number;
   ownedOutfits: OutfitId[];
   equippedOutfit: OutfitId;
   hasCassette: boolean;
@@ -294,11 +296,17 @@ export class KazanEngine {
   private followYaw = 0;
   private totalGameMinutes = 16 * 60 + 15; // 16:15 winter afternoon start
   private watchCheckTimer = 0;
+  private smokingHoldTimer = 0;
+  private drinkingHoldTimer = 0;
 
   // Economy, gear, weapons & consumables
   private seedsCount = 1;
   private bandageCount = 0;
   private bottleCount = 1;
+  private cigarettesCount = 1;
+  private beerCount = 0;
+  private drunkTimer = 0;
+  private smokeTimer = 0;
   private hasRebar = false;
   private hasBoard = false;
   private hasCassette = false;
@@ -616,6 +624,8 @@ export class KazanEngine {
       this.seedsCount = saved.seedsCount;
       this.bandageCount = saved.bandageCount;
       this.bottleCount = saved.bottleCount;
+      this.cigarettesCount = saved.cigarettesCount;
+      this.beerCount = saved.beerCount;
       this.hasRebar = saved.hasRebar;
       this.hasBoard = saved.hasBoard;
       this.hasCassette = saved.hasCassette;
@@ -1319,6 +1329,14 @@ export class KazanEngine {
       this.useBandage();
       return;
     }
+    if (e.code === 'KeyI') {
+      this.useCigarettes();
+      return;
+    }
+    if (e.code === 'KeyO') {
+      this.useBeer();
+      return;
+    }
     if (e.code === 'ControlLeft') {
       this.crouching = !this.crouching;
       return;
@@ -1749,6 +1767,8 @@ export class KazanEngine {
       seedsCount: this.seedsCount,
       bandageCount: this.bandageCount,
       bottleCount: this.bottleCount,
+      cigarettesCount: this.cigarettesCount,
+      beerCount: this.beerCount,
       hasRebar: this.hasRebar,
       hasBoard: this.hasBoard,
       hasCassette: this.hasCassette,
@@ -1768,6 +1788,8 @@ export class KazanEngine {
     this.seedsCount = 1;
     this.bandageCount = 0;
     this.bottleCount = 1;
+    this.cigarettesCount = 1;
+    this.beerCount = 0;
     this.hasRebar = false;
     this.hasBoard = false;
     this.hasCassette = false;
@@ -1869,6 +1891,16 @@ export class KazanEngine {
       this.bandageCount += 1;
       this.audio.playCoinPickup();
       this.showShout('Бинт и йод (+55 HP по [V])');
+    } else if (item.kind === 'cigarettes') {
+      this.moneyKopecks -= item.priceKopecks;
+      this.cigarettesCount += 1;
+      this.audio.playCoinPickup();
+      this.showShout('Пачка сигарет «Прима» куплена (курить по [I])');
+    } else if (item.kind === 'beer') {
+      this.moneyKopecks -= item.priceKopecks;
+      this.beerCount += 1;
+      this.audio.playCoinPickup();
+      this.showShout('Жигулёвское пиво куплено (пить по [O])');
     } else if (item.kind === 'bottle') {
       this.moneyKopecks -= item.priceKopecks;
       this.bottleCount += 1;
@@ -1910,6 +1942,29 @@ export class KazanEngine {
     this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 55);
     this.audio.playHealCrunch();
     this.showShout('Перевязался: +55 HP');
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public useCigarettes() {
+    if (this.cigarettesCount <= 0 || this.smokingHoldTimer > 0) return;
+    this.smokingHoldTimer = 1.4;
+    this.cigarettesCount -= 1;
+    this.smokeTimer = 8;
+    this.audio.playVoiceBark(true);
+    this.showShout('Затяжка «Примой» — дым коромыслом, пацаны одобряют');
+    this.saveProgress();
+    this.emitHud();
+  }
+
+  public useBeer() {
+    if (this.beerCount <= 0 || this.drinkingHoldTimer > 0) return;
+    this.drinkingHoldTimer = 1.6;
+    this.beerCount -= 1;
+    this.drunkTimer = 30;
+    this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 15);
+    this.audio.playVoiceBark(false);
+    this.showShout('Хлопнул Жигулёвского — мир заиграл красками (+15 HP)');
     this.saveProgress();
     this.emitHud();
   }
@@ -5075,6 +5130,8 @@ export class KazanEngine {
       bottleCount: this.bottleCount,
       seedsCount: this.seedsCount,
       bandageCount: this.bandageCount,
+      cigarettesCount: this.cigarettesCount,
+      beerCount: this.beerCount,
       ownedOutfits: this.ownedOutfits,
       equippedOutfit: this.equippedOutfit,
       hasCassette: this.hasCassette,
@@ -5195,6 +5252,19 @@ export class KazanEngine {
     }
     if (this.hitFlash > 0) {
       this.hitFlash = Math.max(0, this.hitFlash - dt * 2.6);
+    }
+    if (this.drunkTimer > 0) {
+      this.drunkTimer = Math.max(0, this.drunkTimer - dt);
+      this.camera.rotation.z += Math.sin(this.elapsed * 4) * 0.008 * (this.drunkTimer / 30);
+    }
+    if (this.smokeTimer > 0) {
+      this.smokeTimer = Math.max(0, this.smokeTimer - dt);
+    }
+    if (this.smokingHoldTimer > 0) {
+      this.smokingHoldTimer = Math.max(0, this.smokingHoldTimer - dt);
+    }
+    if (this.drinkingHoldTimer > 0) {
+      this.drinkingHoldTimer = Math.max(0, this.drinkingHoldTimer - dt);
     }
     if (!this.playerKnockedOut && this.timeSinceHit > 6.5 && this.playerHp < this.playerMaxHp) {
       const prevHp = this.playerHp;
@@ -5449,6 +5519,8 @@ export class KazanEngine {
       attackKind: this.attackKind,
       attackTimer: this.attackTimer,
       checkingWatch: this.watchCheckTimer > 0,
+      smokingActive: this.smokingHoldTimer > 0,
+      drinkingActive: this.drinkingHoldTimer > 0,
     });
 
     // Follow player with directional shadow frustum so shadows remain sharp across all 520m

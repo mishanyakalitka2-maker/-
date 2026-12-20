@@ -23,6 +23,8 @@ export interface PlayerSaveData {
   seedsCount: number;
   bandageCount: number;
   bottleCount: number;
+  cigarettesCount: number;
+  beerCount: number;
   hasRebar: boolean;
   hasBoard: boolean;
   hasCassette: boolean;
@@ -82,9 +84,11 @@ export function loadPlayerSave(): PlayerSaveData | null {
       playerGangName: hasValidGang ? parsed.playerGangName! : null,
       playerTrust,
       moneyKopecks,
-      seedsCount: clampInt(parsed.seedsCount),
+      seedsCount: clampInt(parsed.seedsCount, 1),
       bandageCount: clampInt(parsed.bandageCount),
       bottleCount: clampInt(parsed.bottleCount),
+      cigarettesCount: clampInt(parsed.cigarettesCount, 1),
+      beerCount: clampInt(parsed.beerCount),
       hasRebar: Boolean(parsed.hasRebar),
       hasBoard: Boolean(parsed.hasBoard),
       hasCassette: Boolean(parsed.hasCassette),
@@ -109,6 +113,8 @@ export function persistPlayerSave(data: Omit<PlayerSaveData, 'version'>): void {
       seedsCount: Math.max(0, Math.floor(data.seedsCount)),
       bandageCount: Math.max(0, Math.floor(data.bandageCount)),
       bottleCount: Math.max(0, Math.floor(data.bottleCount)),
+      cigarettesCount: Math.max(0, Math.floor(data.cigarettesCount)),
+      beerCount: Math.max(0, Math.floor(data.beerCount)),
       hasRebar: Boolean(data.hasRebar),
       hasBoard: Boolean(data.hasBoard),
       hasCassette: Boolean(data.hasCassette),

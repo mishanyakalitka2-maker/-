@@ -82,6 +82,8 @@ const INITIAL_HUD: HudSnapshot = {
   bottleCount: 1,
   seedsCount: 1,
   bandageCount: 0,
+  cigarettesCount: 1,
+  beerCount: 0,
   ownedOutfits: ['default'],
   equippedOutfit: 'default',
   hasCassette: false,
@@ -480,6 +482,24 @@ export default function App() {
                 className="px-1.5 py-0.5 rounded border border-emerald-500/35 bg-emerald-950/55 text-emerald-200 hover:bg-emerald-900/65 cursor-pointer"
               >
                 {mobileMode ? '' : '[V] '}Бинт×{hud.bandageCount}
+              </button>
+            )}
+            {hud.cigarettesCount > 0 && (
+              <button
+                type="button"
+                onClick={() => engineRef.current?.useCigarettes()}
+                className="px-1.5 py-0.5 rounded border border-amber-500/35 bg-amber-950/55 text-amber-200 hover:bg-amber-900/65 cursor-pointer"
+              >
+                {mobileMode ? '' : '[I] '}Сиг×{hud.cigarettesCount}
+              </button>
+            )}
+            {hud.beerCount > 0 && (
+              <button
+                type="button"
+                onClick={() => engineRef.current?.useBeer()}
+                className="px-1.5 py-0.5 rounded border border-yellow-500/35 bg-yellow-950/55 text-yellow-200 hover:bg-yellow-900/65 cursor-pointer"
+              >
+                {mobileMode ? '' : '[O] '}Пиво×{hud.beerCount}
               </button>
             )}
           </div>

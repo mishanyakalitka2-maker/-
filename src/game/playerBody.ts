@@ -18,6 +18,8 @@ export interface PlayerBodyState {
   attackKind: 'none' | 'jabL' | 'jabR' | 'heavy' | 'kick' | 'stomp';
   attackTimer: number; // 0..1 progress
   checkingWatch?: boolean;
+  smokingActive?: boolean;
+  drinkingActive?: boolean;
 }
 
 export interface PlayerBodyRig {
@@ -338,18 +340,47 @@ export function createPlayerBody(textures: TextureLibrary): PlayerBodyRig {
   boardMesh.visible = false;
   weaponGroup.add(boardMesh);
 
+  const cigaretteGroup = new THREE.Group();
+  const cigBody = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.0035, 0.0035, 0.07, 8)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.9 })),
+  );
+  const cigFilter = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.0036, 0.0036, 0.022, 8)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0xc86428, roughness: 0.85 })),
+  );
+  cigFilter.position.y = -0.024;
+  const cigEmber = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.004, 8, 8)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0xff2200, emissive: 0xff3300, emissiveIntensity: 2.0, roughness: 0.2 })),
+  );
+  cigEmber.position.y = 0.036;
+  cigaretteGroup.add(cigBody, cigFilter, cigEmber);
+  cigaretteGroup.visible = false;
+  rightArm.wrist.add(cigaretteGroup);
+
   const bottleGroup = new THREE.Group();
   const bottleBody = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(0.036, 0.036, 0.19, 10)),
-    trackMat(new THREE.MeshStandardMaterial({ color: 0x2f6e3f, roughness: 0.18, metalness: 0.15, transparent: true, opacity: 0.88 })),
+    trackGeo(new THREE.CylinderGeometry(0.038, 0.038, 0.21, 12)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0x1f4f2b, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.92 })),
   );
   bottleBody.position.y = 0.08;
   const bottleNeck = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(0.014, 0.024, 0.12, 8)),
+    trackGeo(new THREE.CylinderGeometry(0.015, 0.026, 0.13, 10)),
     bottleBody.material,
   );
   bottleNeck.position.y = 0.22;
-  bottleGroup.add(bottleBody, bottleNeck);
+  const bottleLabel = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.039, 0.039, 0.09, 12)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0xf5eedc, roughness: 0.85 })),
+  );
+  bottleLabel.position.y = 0.06;
+  const bottleCap = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.016, 0.016, 0.025, 8)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0xd4b26a, roughness: 0.3, metalness: 0.85 })),
+  );
+  bottleCap.position.y = 0.29;
+  bottleGroup.add(bottleBody, bottleNeck, bottleLabel, bottleCap);
   bottleGroup.visible = false;
   weaponGroup.add(bottleGroup);
 
@@ -742,6 +773,24 @@ export function createPlayerBody(textures: TextureLibrary): PlayerBodyRig {
       tLWrY = 0.72;
     }
 
+    if (state.smokingActive && state.attackKind === 'none') {
+      tRShX = 1.35;
+      tRShY = -0.22;
+      tRShZ = 0.08;
+      tRElX = 1.62;
+      tRElY = -0.32;
+      tRElZ = 0;
+      tRWrY = 0.65;
+    } else if (state.drinkingActive && state.attackKind === 'none') {
+      tRShX = 1.25;
+      tRShY = 0.12;
+      tRShZ = 0.15;
+      tRElX = 1.48;
+      tRElY = 0.25;
+      tRElZ = 0;
+      tRWrY = -0.55;
+    }
+
     const armDamp = state.attackKind !== 'none' && state.attackKind !== 'kick' && state.attackKind !== 'stomp' ? 28 : 13;
     lShX = THREE.MathUtils.damp(lShX, tLShX, armDamp, dt);
     lShY = THREE.MathUtils.damp(lShY, tLShY, armDamp, dt);
@@ -771,7 +820,8 @@ export function createPlayerBody(textures: TextureLibrary): PlayerBodyRig {
     const showWeap = state.fistsEquipped && state.activeWeapon !== 'fists';
     rebarMesh.visible = showWeap && state.activeWeapon === 'rebar';
     boardMesh.visible = showWeap && state.activeWeapon === 'board';
-    bottleGroup.visible = showWeap && state.activeWeapon === 'bottle';
+    bottleGroup.visible = (showWeap && state.activeWeapon === 'bottle') || Boolean(state.drinkingActive);
+    cigaretteGroup.visible = Boolean(state.smokingActive);
     snowballMesh.visible = showWeap && state.activeWeapon === 'snowball';
 
     // Scarf tails flutter lightly when running

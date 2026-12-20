@@ -99,7 +99,7 @@ export interface ShopItem {
   label: string;
   description: string;
   priceKopecks: number;
-  kind: 'seeds' | 'bandage' | 'bottle' | 'cassette' | 'outfit' | 'ushanka';
+  kind: 'seeds' | 'bandage' | 'bottle' | 'cassette' | 'outfit' | 'ushanka' | 'cigarettes' | 'beer';
   outfitId?: OutfitId;
 }
 
@@ -119,6 +119,22 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: '+55 HP перевязка · кнопка [V]',
     priceKopecks: 45,
     kind: 'bandage',
+  },
+  {
+    id: 'cigarettes',
+    shop: 'kiosk',
+    label: 'Пачка сигарет «Прима»',
+    description: 'Закурить с пацанами · кнопка [I]',
+    priceKopecks: 25,
+    kind: 'cigarettes',
+  },
+  {
+    id: 'beer',
+    shop: 'kiosk',
+    label: 'Жигулёвское пиво (0.5)',
+    description: 'Освежиться и поднять дух · кнопка [O]',
+    priceKopecks: 35,
+    kind: 'beer',
   },
   {
     id: 'bottle',
